@@ -98,6 +98,11 @@ func (dbCfg *DatabaseConfig) readConfig(cfg *setting.Cfg) error {
 		dbCfg.Pwd = sec.Key("password").String()
 	}
 
+	// Normalize database type: accept both "sqlite" and "sqlite3"
+	if dbCfg.Type == "sqlite" {
+		dbCfg.Type = migrator.SQLite
+	}
+
 	dbCfg.MaxOpenConn = sec.Key("max_open_conn").MustInt(0)
 	dbCfg.MaxIdleConn = sec.Key("max_idle_conn").MustInt(2)
 	dbCfg.ConnMaxLifetime = sec.Key("conn_max_lifetime").MustInt(14400)

@@ -8,7 +8,9 @@ import (
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/golang-migrate/migrate/v4/database"
 	_ "github.com/lib/pq"
-	"github.com/mattn/go-sqlite3"
+	sqlite3 "modernc.org/sqlite"
+	sqlite3lib "modernc.org/sqlite/lib"
+	_ "modernc.org/sqlite"
 	"go.uber.org/atomic"
 	"xorm.io/xorm"
 
@@ -20,6 +22,15 @@ var (
 	ErrMigratorIsLocked   = fmt.Errorf("migrator is locked")
 	ErrMigratorIsUnlocked = fmt.Errorf("migrator is unlocked")
 )
+
+// isSQLiteError checks if the error is a SQLite error with the given code
+func isSQLiteError(err error, code int) bool {
+	var sqliteErr *sqlite3.Error
+	if errors.As(err, &sqliteErr) {
+		return sqliteErr.Code() == code
+	}
+	return false
+}
 
 type Migrator struct {
 	DBEngine     *xorm.Engine
@@ -211,7 +222,7 @@ func (mg *Migrator) run() (err error) {
 			err := mg.exec(m, sess)
 			// if we get an sqlite busy/locked error, sleep 100ms and try again
 			cnt := 0
-			for cnt < 3 && (errors.Is(err, sqlite3.ErrLocked) || errors.Is(err, sqlite3.ErrBusy)) {
+			for cnt < 3 && (isSQLiteError(err, sqlite3lib.SQLITE_LOCKED) || isSQLiteError(err, sqlite3lib.SQLITE_BUSY)) {
 				cnt++
 				mg.Logger.Debug("Database locked, sleeping then retrying", "error", err, "sql", sql)
 				time.Sleep(100 * time.Millisecond)

@@ -2,6 +2,7 @@ package sqlstore
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/jmoiron/sqlx"
 	_ "github.com/lib/pq"
+	sqlite "modernc.org/sqlite"
 	"github.com/prometheus/client_golang/prometheus"
 	"xorm.io/core"
 	"xorm.io/xorm"
@@ -32,6 +34,12 @@ import (
 	"github.com/grafana/grafana/pkg/services/user"
 	"github.com/grafana/grafana/pkg/setting"
 )
+
+func init() {
+	// modernc.org/sqlite registers itself as "sqlite", but Grafana expects "sqlite3"
+	// Register the driver under the expected name
+	sql.Register("sqlite3", &sqlite.Driver{})
+}
 
 // ContextSessionKey is used as key to save values in `context.Context`
 type ContextSessionKey struct{}
